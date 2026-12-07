@@ -34,6 +34,36 @@ namespace iComercio.Rest
             get { Cargar(); return clave; }
         }
 
+        /* API nueva (iFinan.Api): usuario aparte, porque el primer login alli cambia el formato de la clave. */
+        public static bool UsaApiNueva
+        {
+            get { return !string.IsNullOrEmpty(UsuarioApi) && !string.IsNullOrEmpty(ClaveApi); }
+        }
+
+        public static string UsuarioApi
+        {
+            get { return Leer("EnvioApiUsuario"); }
+        }
+
+        public static string ClaveApi
+        {
+            get { return Leer("EnvioApiClave"); }
+        }
+
+        private static string Leer(string nombre)
+        {
+            try
+            {
+                string cifrado = ConfigurationManager.AppSettings[nombre];
+                return string.IsNullOrWhiteSpace(cifrado) ? null : CryptMd5Utils.Decrypt(cifrado);
+            }
+            catch (Exception ex)
+            {
+                log.Error("No se pudo leer '" + nombre + "' del archivo de configuracion: " + ex.Message, ex);
+                return null;
+            }
+        }
+
         private static void Cargar()
         {
             if (cargado)

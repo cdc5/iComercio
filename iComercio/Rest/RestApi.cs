@@ -48,19 +48,51 @@ namespace iComercio.Rest
 
         }
 
-        private HttpBasicAuthenticator CrearAutenticador(IRestRequest request)
+        private IAuthenticator CrearAutenticador(IRestRequest request)
         {
+            // API nueva (iFinan.Api): token JWT. Se activa al configurar EnvioApiUsuario/EnvioApiClave.
+            if (CredencialesEnvio.UsaApiNueva)
+            {
+                if (EsDelUsuarioLogueado(request))
+                    return new JwtAuthenticator(_accountSid, _secretKey);
+                return new JwtAuthenticator(CredencialesEnvio.UsuarioApi, CredencialesEnvio.ClaveApi);
+            }
+
             if (!CredencialesEnvio.Configuradas)
                 return new HttpBasicAuthenticator(_accountSid, _secretKey);
 
-            // Estos PUT identifican al empleado que opera (el servidor busca su empleado por nombre de usuario), por eso usan el usuario logueado.
-            bool requiereUsuarioLogueado = request.Method == Method.PUT
-                && request.Resource != null
-                && request.Resource.StartsWith("api/solicitarFondos", StringComparison.OrdinalIgnoreCase);
-            if (requiereUsuarioLogueado)
+            if (EsDelUsuarioLogueado(request))
                 return new HttpBasicAuthenticator(_accountSid, _secretKey);
 
             return new HttpBasicAuthenticator(CredencialesEnvio.Usuario, CredencialesEnvio.Clave);
+        }
+
+        // Estos PUT identifican al empleado que opera (el servidor busca su empleado por nombre de usuario), por eso usan el usuario logueado.
+        private static bool EsDelUsuarioLogueado(IRestRequest request)
+        {
+            return request.Method == Method.PUT
+                && request.Resource != null
+                && request.Resource.StartsWith("api/solicitarFondos", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private void Autenticar(RestClient client, IRestRequest request)
+        {
+            client.Authenticator = CrearAutenticador(request);
+            // La API nueva responde en camelCase (empresaId); Newtonsoft lo lee sin distinguir mayusculas.
+            if (CredencialesEnvio.UsaApiNueva)
+                client.AddHandler("application/json", JsonDeserializer.Default);
+        }
+
+        // Un rechazo de la API nueva trae un JSON de error que se deserializa como un objeto vacio:
+        // sin este control la transmision quedaria como enviada.
+        private static T Datos<T>(IRestResponse<T> res)
+        {
+            if (!CredencialesEnvio.UsaApiNueva)
+                return res.Data;
+            if (res.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+                JwtAuthenticator.Olvidar();
+            int estado = (int)res.StatusCode;
+            return estado >= 200 && estado < 300 ? res.Data : default(T);
         }
 
         private void AsignarBaseUrl(RestClient client, bool esEnvioTest)
@@ -81,7 +113,7 @@ namespace iComercio.Rest
             var client = new RestClient();
             //client.BaseUrl = _baseUrl;
             AsignarBaseUrl(client, esEnvioTest);
-            client.Authenticator = CrearAutenticador(request);
+            Autenticar(client, request);
             request.AddParameter("AccountSid", _accountSid, ParameterType.UrlSegment); // used on every request
             var response = client.Execute<T>(request);
 
@@ -91,7 +123,7 @@ namespace iComercio.Rest
                 var twilioException = new ApplicationException(message, response.ErrorException);
                 throw twilioException;
             }
-            return response.Data;
+            return Datos(response);
         }
 
         /* Files */
@@ -201,7 +233,7 @@ namespace iComercio.Rest
                 //client.BaseUrl = _baseUrl;
                 AsignarBaseUrl(client, esEnvioTest);
                 
-                client.Authenticator = CrearAutenticador(request);
+                Autenticar(client, request);
                 //client.Authenticator = new SimpleAuthenticator("username", "cdc5", "password", "popot3");
                 request.AddParameter("AccountSid", _accountSid, ParameterType.UrlSegment); // used on every request
                 try
@@ -209,7 +241,7 @@ namespace iComercio.Rest
                     var response = client.ExecuteAsync<FileUploadResult>(request, res =>
                     {
                         if (res != null)
-                            tcs.SetResult(res.Data);
+                            tcs.SetResult(Datos(res));
                         else
                         {
                             Exception ex = new Exception("Error en la conexión");
@@ -249,7 +281,7 @@ namespace iComercio.Rest
                 //MessageBox.Show("URL ENVIO:" + client.BaseUrl);
                 //log.Debug("URL ENVIO:" + client.BaseUrl);
                 
-                client.Authenticator = CrearAutenticador(request);
+                Autenticar(client, request);
                 //client.Authenticator = new SimpleAuthenticator("username", "cdc5", "password", "popot3");
                 request.AddParameter("AccountSid", _accountSid, ParameterType.UrlSegment); // used on every request
                 log.Debug($"Enviando solicitud: {request.Resource} PARAMS: {request.Parameters.ToString()}");
@@ -259,7 +291,7 @@ namespace iComercio.Rest
                         {
                          if (res != null)
                             {
-                                tcs.TrySetResult(res.Data);
+                                tcs.TrySetResult(Datos(res));
                                 log.Debug($"Data: {res.Data}");
                                 log.Debug($"Content: {res.Content}");
                                 if (res.ErrorException != null || res.ResponseStatus != ResponseStatus.Completed || (int)res.StatusCode >= 400 || res.Data == null)
@@ -298,7 +330,7 @@ namespace iComercio.Rest
             {
                 var tcs = new TaskCompletionSource<IRestResponse<T>>();
                 var client = new RestClient();
-                client.Authenticator = CrearAutenticador(request);
+                Autenticar(client, request);
                 //client.Authenticator = new SimpleAuthenticator("username", "cdc5", "password", "popot3");
                 request.AddParameter("AccountSid", _accountSid, ParameterType.UrlSegment); // used on every request
 
