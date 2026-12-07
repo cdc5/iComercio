@@ -385,10 +385,20 @@ namespace iComercio.Forms
                         this.Invoke(actualizarBarraDeEstadoEvent, this, me);
                         using (BusinessLayer bla = new BusinessLayer(bl.ra, bl.raM))
                         {
-                            bla.RealizarTransmisionesNovedades(transmitiendo);
+                            bool okNovedades = bla.RealizarTransmisionesNovedades(transmitiendo);
+                            log.Debug("Novedades (ControlDiario): resultado=" + okNovedades);
                         }
                         this.Invoke(actualizarBarraDeEstadoListoEvent, this, me);
                     }
+                    else
+                    {
+                        // Sin esto no queda rastro de por que no se envia el ControlDiario.
+                        log.Debug("Novedades (ControlDiario): omitido porque TransmisionHabilitada = false en la configuracion de esta PC");
+                    }
+                }
+                else
+                {
+                    log.Debug("Novedades (ControlDiario): omitido porque todavia no hay usuario logueado");
                 }
             }
             catch (Exception ex)

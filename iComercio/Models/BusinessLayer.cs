@@ -2778,7 +2778,7 @@ namespace iComercio.Models
             }
 
             List<CreditoAnulado> credsAn = GetCreditosAnuladosEntreFechas(com,DiaInicio,DiaFin);
-            if (creds != null && creds.Count > 0)
+            if (credsAn != null && credsAn.Count > 0)
             {
                 cdrm.BajasCreditos = credsAn.Count;
                 cdrm.ValorNominalBajas = credsAn.Sum(c => c.ValorNominal);
@@ -2792,7 +2792,7 @@ namespace iComercio.Models
             }
 
             List<Cobranza> cobsBaja = GetBajasCobranzasEntreFechas(com,DiaInicio,DiaFin);
-            if (cobs != null && cobs.Count > 0)
+            if (cobsBaja != null && cobsBaja.Count > 0)
             {
                 cdrm.BajasCobranzas = cobsBaja.Count();
                 cdrm.BajasImporteCobranzas = cobsBaja.Sum(c => c.ImporteTotal);
@@ -6451,17 +6451,19 @@ namespace iComercio.Models
                 try
                 {
                     Transmision t = TransmisionControlDiario(pGlob.Comercio,DateTime.Now,DateTime.Now);
+                    log.Debug($"Novedades (ControlDiario): enviando {pGlob.Comercio} fecha {t.EntidadID}");
                     var transmitido = Transmitir(t,false);
                     res = transmitido.Result;
                 }
                 catch (Exception ex)
                 {
-                    string mens = "Error en la transmision: " + ex.Message + Environment.NewLine;
+                    string mens = "Error en la transmision de ControlDiario: " + ex.Message + Environment.NewLine;
                     if (ex.InnerException != null)
                         mens += " " + ex.InnerException.Message;
-                    log.Debug(mens);
+                    log.Error(mens, ex);
+                    res = false;
                     // throw new TransmisionException(mens);
-                    //edu saco//   throw;   
+                    //edu saco//   throw;
                 }
                 finally
                 {
@@ -6470,12 +6472,14 @@ namespace iComercio.Models
             }
             else
             {
+                // Otro hilo (transmisiones/revisiones) tiene tomado el lock de transmision: el ControlDiario de este tick no se envia.
+                log.Debug("Novedades (ControlDiario): no se envia en este ciclo porque hay otra transmision en curso (lock ocupado)");
                 return false;
 
             }
             return res;
         }
-        
+
       public async Task<bool> RealizarTransmisionesEnCierre(object transmitiendo)
         { 
             bool res = true;

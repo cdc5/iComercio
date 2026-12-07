@@ -251,7 +251,7 @@ namespace iComercio.Forms
                             + Environment.NewLine + "por " + txtCuota.Text + " cuotas "
                             + "de " + nValc.ToString("N2")
                             + Environment.NewLine + "1° vencimiento el " + txtFechPri.Value.ToShortDateString()  , "Refinanciación", MessageBoxButtons.OKCancel);
-            if (dr == DialogResult.No)
+            if (dr != DialogResult.OK)
             {
                 return;
             }
