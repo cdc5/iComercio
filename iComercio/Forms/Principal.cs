@@ -203,7 +203,7 @@ namespace iComercio.Forms
             try
             {
                 //return;
-                if (usu != null)
+                if (usu != null && bl.ra != null)
                 {
                     MensajeEventArgs me = new MensajeEventArgs("Enviando...");
                   //  actualizarBarraDeEstadoEvent(this, me);
@@ -267,7 +267,7 @@ namespace iComercio.Forms
             try
             {
                 //return;
-                if (usu != null)
+                if (usu != null && bl.ra != null)
                 {
                     MensajeEventArgs me = new MensajeEventArgs("Enviando Revisiones...");
                     this.Invoke(actualizarBarraDeEstadoEvent,this, me);
@@ -343,7 +343,7 @@ namespace iComercio.Forms
                 //return;
                 MensajeEventArgs me = new MensajeEventArgs("Acts" + DateTime.Now);
                 this.Invoke(actualizarBarraDeEstadoEvent,this, me);
-                if (usu != null)
+                if (usu != null && bl.ra != null)
                 {                
                     if (bl.pGlob.Configuracion.bActHabilitada)
                     {
@@ -377,7 +377,7 @@ namespace iComercio.Forms
             try
             {
                 //return;
-                if (usu != null)
+                if (usu != null && bl.ra != null)
                 {
                     if (bl.pGlob.Configuracion.TransmisionHabilitada)
                     {
