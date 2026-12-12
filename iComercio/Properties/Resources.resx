@@ -157,6 +157,12 @@
   <data name="Error" xml:space="preserve">
     <value>Error</value>
   </data>
+  <data name="logoCreditoExtra_icon" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\logoCreditoExtra_icon.ico;System.Drawing.Icon, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
+  <data name="CreditoExtra" type="System.Resources.ResXFileRef, System.Windows.Forms">
+    <value>..\Resources\CreditoExtra.png;System.Drawing.Bitmap, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
+  </data>
   <data name="CredinIco" type="System.Resources.ResXFileRef, System.Windows.Forms">
     <value>..\Resources\Credin.ico;System.Drawing.Icon, System.Drawing, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a</value>
   </data>

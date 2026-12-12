@@ -100,6 +100,8 @@ namespace iComercio.Models
                         return Properties.Resources.Acuatro_Logo_Small;
                     else if (emp.EmpresaID == 3)
                         return Properties.Resources.Credito_del_Valle_Logo_Small;
+                    else if (emp.EmpresaID == 99 || emp.EmpresaID == 100)
+                        return Properties.Resources.CreditoExtra;
                     else
                         return null;
                 }
